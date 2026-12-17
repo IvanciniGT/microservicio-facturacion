@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.curso</groupId>
+        <artifactId>diccionarios</artifactId>
+        <version>1.0.0</version>
+        <!-- El padre está dos niveles arriba: la carpeta intermedia solo agrupa, no tiene pom -->
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>diccionarios-datos-ingles</artifactId>
+    <version>1.0.0</version>
+    <name>diccionarios-datos-ingles</name>
+    <description>DATOS: diccionario de inglés, en el formato de fichero que especifica diccionarios-impl-ficheros</description>
+
+    <dependencies>
+        <!-- Para implementar FicheroDeDiccionario, que es como este diccionario se da a conocer -->
+        <dependency>
+            <groupId>com.curso</groupId>
+            <artifactId>diccionarios-impl-ficheros</artifactId>
+            <version>1.2.0</version>
+        </dependency>
+        <!-- Las pruebas de contrato de quien publica un diccionario, para ejecutarlas contra este -->
+        <dependency>
+            <groupId>com.curso</groupId>
+            <artifactId>diccionarios-impl-ficheros</artifactId>
+            <version>1.2.0</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- Un jar de pruebas no arrastra JUnit: hay que declararlo -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+</project>

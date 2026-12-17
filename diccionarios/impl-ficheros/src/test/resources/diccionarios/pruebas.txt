@@ -1,0 +1,4 @@
+# Diccionario de pruebas: solo existe para las pruebas de este módulo
+
+melón=Fruto grande.|Persona con pocas luces.
+manzana=Fruto del manzano.

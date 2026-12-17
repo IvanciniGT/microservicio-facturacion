@@ -1,0 +1,23 @@
+# La ficha de este servicio en el catálogo de Backstage. Vive con el código: quien cambia el
+# servicio cambia su ficha en el mismo commit.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: microservicio-facturacion
+  description: "Para facturar"
+  tags: [java, spring-boot]
+  annotations:
+    github.com/project-slug: ivanciniGT/microservicio-facturacion
+    # La documentación está en este mismo repositorio (mkdocs.yml y la carpeta docs)
+    backstage.io/techdocs-ref: dir:.
+  links:
+    - url: http://localhost:8080/job/microservicio-facturacion/
+      title: Pipeline en Jenkins
+      icon: dashboard
+    - url: http://localhost:9000/dashboard?id=microservicio-facturacion
+      title: Calidad en SonarQube
+      icon: dashboard
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/desarrollo

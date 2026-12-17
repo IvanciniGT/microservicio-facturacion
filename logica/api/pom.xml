@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.curso</groupId>
+        <artifactId>diccionarios</artifactId>
+        <version>1.0.0</version>
+        <!-- El padre está dos niveles arriba: la carpeta intermedia solo agrupa, no tiene pom -->
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>diccionarios-logica-api</artifactId>
+    <version>1.0.0</version>
+    <name>diccionarios-logica-api</name>
+    <description>CONTRATO: lógica de la aplicación</description>
+
+    <dependencies>
+        <!-- La factoría recibe piezas de estos dos contratos, así que forman parte del de la lógica -->
+        <dependency>
+            <groupId>com.curso</groupId>
+            <artifactId>diccionarios-api</artifactId>
+            <version>1.1.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.curso</groupId>
+            <artifactId>diccionarios-ui-api</artifactId>
+            <version>1.0.0</version>
+        </dependency>
+        <!-- Las pruebas de contrato de los diccionarios, para pasárselas a los dobles de prueba de aquí -->
+        <dependency>
+            <groupId>com.curso</groupId>
+            <artifactId>diccionarios-api</artifactId>
+            <version>1.1.0</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!-- Aquí conviven dos clases de pruebas:
+                  - las propias, que comprueban los dobles de prueba y se ejecutan aquí;
+                  - las del contrato de la lógica (paquete "pruebas"), que son abstractas, aquí no se
+                    ejecutan y se publican, junto con sus dobles, en diccionarios-logica-api-1.0.0-tests.jar
+                    para que cada implementación las ejecute contra sí misma.
+                 Por eso el jar de pruebas solo lleva el paquete "pruebas". -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.2</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>test-jar</goal>
+                        </goals>
+                        <configuration>
+                            <includes>
+                                <include>com/curso/diccionarios/logica/api/pruebas/**</include>
+                            </includes>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

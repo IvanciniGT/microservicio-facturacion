@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.curso</groupId>
+        <artifactId>diccionarios</artifactId>
+        <version>1.0.0</version>
+        <!-- El padre está dos niveles arriba: la carpeta intermedia solo agrupa, no tiene pom -->
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>diccionarios-ui-api</artifactId>
+    <version>1.0.0</version>
+    <name>diccionarios-ui-api</name>
+    <description>CONTRATO: interacción con el usuario</description>
+
+</project>

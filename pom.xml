@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.curso</groupId>
+    <artifactId>diccionarios</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+
+    <name>diccionarios</name>
+    <description>Buscador de palabras en diccionarios, montado como componentes desacoplados</description>
+
+    <properties>
+        <maven.compiler.release>17</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- Las dos únicas versiones de librerías de terceros que se eligen a mano: las de los dos BOM.
+             Van emparejadas: springdoc 2.10.1 está construido sobre Spring Boot 3.5.16, así que se suben juntas. -->
+        <spring-boot.version>3.5.16</spring-boot.version>
+        <springdoc.version>2.10.1</springdoc.version>
+        <!-- Cucumber 7.23.0 está construido sobre JUnit 5.12.2 y Spring 6.2, los mismos que trae Spring Boot 3.5.16.
+             Las versiones posteriores ya piden JUnit 5.13 o JUnit 6: se sube cuando se suba Spring Boot. -->
+        <cucumber.version>7.23.0</cucumber.version>
+
+        <!-- Los tipos de prueba se distinguen por el nombre de la clase, que es la convención de Maven:
+               *Test  unitarias: no arrancan nada. Las ejecuta surefire en la fase "test".
+               *IT    de integración: arrancan Spring, una base de datos o un servidor HTTP.
+                      Las ejecuta failsafe en la fase "integration-test".
+               PruebasDeSistema   la aplicación entera, comprobada desde fuera con Cucumber.
+                      También con failsafe, pero solo con el perfil "sistema".
+             Así el pipeline puede lanzar cada tipo en su etapa, y parar en la primera que falle
+             sin gastar tiempo en las siguientes, que son más lentas. -->
+        <pruebas.de.failsafe>**/*IT.java</pruebas.de.failsafe>
+        <!-- La versión de surefire y failsafe. NO usar la 3.5.3: con ella las suites de Cucumber
+             salen como "Tests run: 0" y un escenario roto no rompe la construcción. Es un fallo de
+             esa versión concreta; la anterior y la siguiente van bien.
+             Al cambiarla, comprobar con "mvn verify -Psistema" que el número de pruebas no es cero
+             y que, rompiendo un escenario a propósito, la construcción falla. -->
+        <surefire.version>3.5.4</surefire.version>
+        <!-- Para que una etapa posterior no repita las unitarias: -Dsaltar.unitarias=true -->
+        <saltar.unitarias>false</saltar.unitarias>
+        <cobertura.minima>0.90</cobertura.minima>
+
+        <!-- SonarQube no mide la cobertura: lee la que ha medido JaCoCo. Uno de estos informes
+             lo dejan las unitarias y el otro las de integración y sistema. -->
+        <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml,${project.build.directory}/site/jacoco-it/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+    </properties>
+
+    <!-- Un BOM (Bill of Materials) es una lista de librerías con las versiones que se sabe que
+         funcionan juntas. Al importarlo aquí, los módulos declaran sus dependencias de terceros sin
+         versión: la pone él. Subir de versión de Spring es cambiar un número arriba, no perseguir veinte.
+
+         Esto gestiona SOLO librerías de terceros. Las versiones de nuestros propios componentes no
+         están aquí a propósito: cada uno evoluciona por su cuenta y quien lo usa dice cuál necesita.
+
+         El de Spring Boot va el primero porque, si los dos gestionan una misma librería, manda el primero. -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-dependencies</artifactId>
+                <version>${spring-boot.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- springdoc y las anotaciones de Swagger que le corresponden -->
+            <dependency>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-bom</artifactId>
+                <version>${springdoc.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- Cucumber: pruebas escritas en Gherkin -->
+            <dependency>
+                <groupId>io.cucumber</groupId>
+                <artifactId>cucumber-bom</artifactId>
+                <version>${cucumber.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <!-- Una carpeta por tipo de componente y, dentro, su contrato y sus implementaciones.
+         El orden es solo para leerlo: Maven calcula el de construcción a partir de las dependencias. -->
+    <modules>
+        <module>diccionarios/api</module>
+        <module>diccionarios/impl-ficheros</module>
+        <module>diccionarios/impl-bbdd</module>
+        <module>diccionarios/impl-rest</module>
+        <module>carga/ficheros-a-bbdd</module>
+        <module>datos/espanol</module>
+        <module>datos/ingles</module>
+        <module>logica/api</module>
+        <module>logica/impl</module>
+        <module>ui/api</module>
+        <module>ui/impl-consola</module>
+        <module>app/consola-ficheros</module>
+        <module>app/consola-rest</module>
+        <module>rest/api</module>
+        <module>rest/impl</module>
+        <module>rest/pruebas-de-sistema</module>
+        <module>app/servidor-rest-ficheros</module>
+        <module>app/servidor-rest-bbdd</module>
+    </modules>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <!-- "mvn package exec:java" recorre todos los módulos, y solo uno tiene un main.
+                     Por eso aquí se desactiva para todos y el proyecto de la aplicación lo activa para sí.
+                     El plugin exige una clase principal aunque esté desactivado, así que se le da una
+                     que no existe: si alguien lo activa sin decir la suya, fallará diciendo por qué. -->
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>exec-maven-plugin</artifactId>
+                    <version>3.5.0</version>
+                    <configuration>
+                        <skip>true</skip>
+                        <mainClass>este.modulo.no.tiene.Main</mainClass>
+                    </configuration>
+                </plugin>
+                <!-- Lo mismo con el de Spring Boot: "spring-boot:run" también recorre todos los módulos.
+                     Solo la aplicación servidor lo activa. -->
+                <plugin>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-maven-plugin</artifactId>
+                    <version>${spring-boot.version}</version>
+                    <configuration>
+                        <skip>true</skip>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${surefire.version}</version>
+                    <configuration>
+                        <skip>${saltar.unitarias}</skip>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-failsafe-plugin</artifactId>
+                    <version>${surefire.version}</version>
+                    <configuration>
+                        <includes>
+                            <include>${pruebas.de.failsafe}</include>
+                        </includes>
+                        <!-- failsafe prueba por defecto el jar ya empaquetado. El de una aplicación de
+                             Spring Boot lleva las clases en otra carpeta por dentro y no las encontraría. -->
+                        <classesDirectory>${project.build.outputDirectory}</classesDirectory>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <goals>
+                                <goal>integration-test</goal>
+                                <!-- Va aparte a propósito: si las pruebas fallan, la construcción se rompe
+                                     aquí, DESPUÉS de haber dado ocasión a apagar lo que se arrancó para ellas. -->
+                                <goal>verify</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+                <!-- Mide qué parte del código ejecutan las pruebas y rompe la construcción si no llega
+                     al mínimo, en instrucciones y en ramas.
+
+                     Las unitarias y las demás se miden por separado, para ver qué aporta cada tipo, y
+                     el mínimo se exige al final sobre la suma: hay módulos, como el de base de datos,
+                     que solo tiene sentido probar con integración. Los módulos que quieren esto lo
+                     declaran en su pom; aquí está el cómo, una sola vez. -->
+                <plugin>
+                    <groupId>org.jacoco</groupId>
+                    <artifactId>jacoco-maven-plugin</artifactId>
+                    <version>0.8.14</version>
+                    <executions>
+                        <execution>
+                            <id>medir-unitarias</id>
+                            <goals>
+                                <goal>prepare-agent</goal>
+                            </goals>
+                        </execution>
+                        <execution>
+                            <id>medir-integracion</id>
+                            <goals>
+                                <goal>prepare-agent-integration</goal>
+                            </goals>
+                        </execution>
+                        <execution>
+                            <id>informe-unitarias</id>
+                            <phase>test</phase>
+                            <goals>
+                                <goal>report</goal>
+                            </goals>
+                        </execution>
+                        <execution>
+                            <id>informe-integracion</id>
+                            <phase>post-integration-test</phase>
+                            <goals>
+                                <goal>report-integration</goal>
+                            </goals>
+                        </execution>
+                        <execution>
+                            <id>sumar-coberturas</id>
+                            <phase>verify</phase>
+                            <goals>
+                                <goal>merge</goal>
+                            </goals>
+                            <configuration>
+                                <fileSets>
+                                    <fileSet>
+                                        <directory>${project.build.directory}</directory>
+                                        <includes>
+                                            <include>jacoco.exec</include>
+                                            <include>jacoco-it.exec</include>
+                                        </includes>
+                                    </fileSet>
+                                </fileSets>
+                                <destFile>${project.build.directory}/jacoco-total.exec</destFile>
+                            </configuration>
+                        </execution>
+                        <execution>
+                            <id>exigir-cobertura</id>
+                            <phase>verify</phase>
+                            <goals>
+                                <goal>check</goal>
+                            </goals>
+                            <configuration>
+                                <dataFile>${project.build.directory}/jacoco-total.exec</dataFile>
+                                <rules>
+                                    <rule>
+                                        <element>BUNDLE</element>
+                                        <limits>
+                                            <limit>
+                                                <counter>INSTRUCTION</counter>
+                                                <value>COVEREDRATIO</value>
+                                                <minimum>${cobertura.minima}</minimum>
+                                            </limit>
+                                            <limit>
+                                                <counter>BRANCH</counter>
+                                                <value>COVEREDRATIO</value>
+                                                <minimum>${cobertura.minima}</minimum>
+                                            </limit>
+                                        </limits>
+                                    </rule>
+                                </rules>
+                            </configuration>
+                        </execution>
+                    </executions>
+                </plugin>
+                <!-- Manda el código y los informes a SonarQube. A cuál y con qué credenciales no se
+                     dice aquí: lo pone el pipeline, que es quien lo sabe. -->
+                <plugin>
+                    <groupId>org.sonarsource.scanner.maven</groupId>
+                    <artifactId>sonar-maven-plugin</artifactId>
+                    <version>5.1.0.4751</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+        <!-- Estos dos valen para todos los módulos: son los que reparten las pruebas por tipo -->
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+    <profiles>
+        <!-- mvn verify -Psistema: en vez de las de integración, las de sistema -->
+        <profile>
+            <id>sistema</id>
+            <properties>
+                <pruebas.de.failsafe>**/PruebasDeSistema.java</pruebas.de.failsafe>
+            </properties>
+        </profile>
+    </profiles>
+
+</project>

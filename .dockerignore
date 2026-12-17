@@ -1,0 +1,3 @@
+# A la imagen solo va el jar del servidor: todo lo demás ni se le manda a Docker
+*
+!app/servidor-rest-bbdd/target/diccionarios-app-servidor-rest-bbdd-*.jar

@@ -1,0 +1,8 @@
+site_name: microservicio-facturacion
+site_description: "Para facturar"
+nav:
+  - Qué es: index.md
+  - Cómo se prueba: pruebas.md
+  - El pipeline: pipeline.md
+plugins:
+  - techdocs-core
